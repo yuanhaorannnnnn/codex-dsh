@@ -1,0 +1,9 @@
+# Local planning and runtime state
+/.proposal/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+*.sock

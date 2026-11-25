@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "codex-dsh",
+  "version": "0.4.3",
+  "description": "Delegate and control sessions on the local DeepSeek Harness Web Host.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DSH",
+        "shortDescription": "在 Codex 中调用 DeepSeek Harness",
+        "category": "Productivity"
+      }
+    }
+  }
+}
