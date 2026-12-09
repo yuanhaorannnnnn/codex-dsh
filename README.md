@@ -4,17 +4,18 @@ LOCAL DELEGATION FOR CODEX
 
 ~~~
 
-HOST:     DSH WEB
-SCOPE:    LOCAL WORKSPACES
-ACTIONS:  START / CHECK / STOP
+VERSION:  0.4.3
+HOST:     DSH WEB (LOCAL SOCKET)
+ACTIONS:  START / SEND / STATUS / STOP
 
 ~~~
 ```
 
 **START HERE**
 
-- [Use the DSH skill](skills/dsh/SKILL.md) · start or continue a session and read its receipt.
-- [Plugin manifest](plugin.json) · see the packaged entry point.
-- [Host bridge](host/) · inspect the local socket integration.
+- [Setup & Host Bridge](GUIDE.md#setup--host-bridge) · verify local DSH Host connectivity with `probe`.
+- [Delegation Commands](GUIDE.md#delegation-commands) · start a session, attach by ID, check status, or stop owned turns.
+- [Boundaries & Tests](GUIDE.md#boundaries--tests) · check permission presets, Web links, and local unit tests.
+- [Skill Specification](skills/dsh/SKILL.md) · full dispatch, receipt, and permission rules.
 
-DSH keeps its native model settings and permissions. The skill uses a read-only preset by default for a new session.
+DSH keeps its native model settings and permissions. New sessions default to `read-only`; pass `--preset workspace-write` explicitly when workspace edits are authorized.
