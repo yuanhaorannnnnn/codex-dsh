@@ -1,21 +1,19 @@
 ```text
-CODEX DSH █
-LOCAL DELEGATION FOR CODEX
+CROSS> █
+LOCAL TASK DELEGATION FOR CODEX, ANTIGRAVITY & DSH
 
 ~~~
 
-VERSION:  0.4.3
-HOST:     DSH WEB (LOCAL SOCKET)
-ACTIONS:  START / SEND / STATUS / STOP
+VERSION:  0.6.0
+TARGETS:  CODEX DESKTOP / ANTIGRAVITY DESKTOP / DSH WEB
+ACTIONS:  PROBE / START / STATUS / FOLLOWUP / GOAL / STOP
 
 ~~~
 ```
 
 **START HERE**
 
-- [Setup & Host Bridge](GUIDE.md#setup--host-bridge) · verify local DSH Host connectivity with `probe`.
-- [Delegation Commands](GUIDE.md#delegation-commands) · start a session, attach by ID, check status, or stop owned turns.
-- [Boundaries & Tests](GUIDE.md#boundaries--tests) · check permission presets, Web links, and local unit tests.
-- [Skill Specification](skills/dsh/SKILL.md) · full dispatch, receipt, and permission rules.
-
-DSH keeps its native model settings and permissions. New sessions default to `read-only`; pass `--preset workspace-write` explicitly when workspace edits are authorized.
+- [Setup & bridges](docs/guide.md#setup--bridges) · wire up native delegation across Codex, Antigravity, and DSH
+- [Commands & workflows](docs/guide.md#delegation-targets) · dispatch, track receipts, follow up, control goals, or run read-only reviews
+- [Boundaries & tests](docs/guide.md#boundaries--tests) · request idempotency, permission presets, and local unit tests
+- [中文说明](docs/guide.zh-CN.md) · [Agent reference](docs/llms.txt) · [Sister repo: cross@](https://github.com/yuanhaorannnnnn/cross-at) · [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)

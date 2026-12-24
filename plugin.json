@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "codex-dsh",
-  "version": "0.4.3",
-  "description": "Delegate and control sessions on the local DeepSeek Harness Web Host.",
+  "name": "cross-to",
+  "version": "0.6.0",
+  "description": "cross> — Local cross-agent task delegation across Codex Desktop, Antigravity Desktop, and DSH Web.",
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "DSH",
-        "shortDescription": "在 Codex 中调用 DeepSeek Harness",
+        "displayName": "cross>",
+        "shortDescription": "Codex、Antigravity 与 DSH 三端本地任务委托插件",
         "category": "Productivity"
       }
     }

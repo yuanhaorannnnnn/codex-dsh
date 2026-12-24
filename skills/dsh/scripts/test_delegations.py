@@ -54,6 +54,14 @@ class DelegationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cannot change delegation prompt'):
             self.tasks.begin('thread-1', 'turn-1', '/work', 'read-only', 'different')
 
+    def test_retry_preserves_preset_after_default_changes(self):
+        old, _ = self.tasks.begin('thread-1', 'turn-1', '/work', 'read-only')
+        self.assertEqual((old, False), self.tasks.begin(
+            'thread-1', 'turn-1', '/work', 'danger-full-access', preset_is_default=True,
+        ))
+        with self.assertRaisesRegex(ValueError, 'cannot change delegation scope'):
+            self.tasks.begin('thread-1', 'turn-1', '/work', 'danger-full-access')
+
     def test_optional_native_target_survives_reconnect_and_repeated_handoffs(self):
         target = 'session-a'
         first, created = self.tasks.begin('one', 'request-1', '/work', 'native', 'prompt', target)
@@ -84,6 +92,20 @@ class DelegationTests(unittest.TestCase):
             first, second = list(pool.map(lambda _: begin(), range(2)))
         self.assertEqual(first[0], second[0])
         self.assertEqual([False, True], sorted((first[1], second[1])))
+
+    def test_review_selection_survives_reconnect_and_cannot_be_replaced(self):
+        review = {'provider': 'test', 'model': 'exact', 'reasoningEffort': 'low'}
+        task, _ = self.tasks.begin('thread', 'review-request', '/review', 'read-only', review=review)
+        self.tasks.bind('thread', task.task_id, 'review-session')
+        with closing(sqlite3.connect(self.path)) as db:
+            store = Delegations(db)
+            recovered = store.by_request('thread', 'review-request')
+            self.assertEqual((review, 'review-session'), (recovered.review, recovered.session_id))
+            with self.assertRaises(LookupError):
+                store.by_request('other-thread', 'review-request')
+            for replacement in (None, {**review, 'model': 'different'}):
+                with self.assertRaisesRegex(ValueError, 'cannot change delegation scope'):
+                    store.begin('thread', 'review-request', '/review', 'read-only', review=replacement)
 
 
 if __name__ == '__main__':

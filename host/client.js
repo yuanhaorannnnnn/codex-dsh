@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         const url = new URL(window.location.href)
         const sessionId = url.searchParams.get('codexSession')
-        if (!/^session-(?:codex-[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.test(sessionId)) return
+        if (!/^session-(?:codex-(?:review-)?[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.test(sessionId)) return
 
         ctx.effect(() => {
           const list = ctx.sessions.list

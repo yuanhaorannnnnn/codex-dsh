@@ -5,6 +5,7 @@ adapter must derive owner from trusted host/thread metadata, not from a prompt.
 """
 from contextlib import closing
 from dataclasses import dataclass
+import json
 from sqlite3 import Connection
 from uuid import uuid4
 
@@ -16,6 +17,8 @@ class Delegation:
     preset: str
     session_id: str | None
     attached: bool = False
+    review: dict | None = None
+    request_id: str | None = None
 
 
 class Delegations:
@@ -39,9 +42,14 @@ class Delegations:
             task_id TEXT PRIMARY KEY NOT NULL REFERENCES delegation(task_id),
             session_id TEXT NOT NULL
         )''').close()
+        db.execute('''CREATE TABLE IF NOT EXISTS review_selection (
+            task_id TEXT PRIMARY KEY NOT NULL REFERENCES delegation(task_id),
+            selection TEXT NOT NULL
+        )''').close()
 
     def begin(self, owner: str, request_id: str, workspace: str, preset: str,
-              fingerprint: str | None = None, target_session: str | None = None) -> tuple[Delegation, bool]:
+              fingerprint: str | None = None, target_session: str | None = None,
+              *, preset_is_default: bool = False, review: dict | None = None) -> tuple[Delegation, bool]:
         """Commit before calling DSH. Only the caller given True may submit.
 
         An existing unbound record means submission is uncertain. Reconcile it
@@ -61,10 +69,14 @@ class Delegations:
             if is_new and target_session is not None:
                 self.db.execute('INSERT INTO attached_target VALUES (?, ?)',
                                 (task_id, target_session)).close()
+            if is_new and review is not None:
+                self.db.execute('INSERT INTO review_selection VALUES (?, ?)',
+                                (task_id, json.dumps(review))).close()
             record = self.get(owner, task_id)
             if (record.session_id if record.attached else None) != target_session:
                 raise ValueError('Request ID cannot change target session')
-            if (record.workspace, record.preset) != (workspace, preset):
+            if (record.workspace != workspace or (not preset_is_default and record.preset != preset)
+                    or record.review != review):
                 raise ValueError('Request ID cannot change delegation scope')
             if saved_fingerprint != fingerprint:
                 raise ValueError('Request ID cannot change delegation prompt')
@@ -72,13 +84,22 @@ class Delegations:
 
     def get(self, owner: str, task_id: str) -> Delegation:
         with closing(self.db.execute('''SELECT d.task_id, d.workspace, d.preset,
-            COALESCE(a.session_id, d.session_id), a.task_id IS NOT NULL
+            COALESCE(a.session_id, d.session_id), a.task_id IS NOT NULL, r.selection, d.request_id
             FROM delegation d LEFT JOIN attached_target a ON a.task_id = d.task_id
+            LEFT JOIN review_selection r ON r.task_id = d.task_id
             WHERE d.owner = ? AND d.task_id = ?''', (owner, task_id))) as rows:
             row = rows.fetchone()
         if row is None:
             raise LookupError('Unknown delegation')
-        return Delegation(*row)
+        return Delegation(*row[:5], json.loads(row[5]) if row[5] else None, row[6])
+
+    def by_request(self, owner: str, request_id: str) -> Delegation:
+        with closing(self.db.execute('SELECT task_id FROM delegation WHERE owner = ? AND request_id = ?',
+                                     (owner, request_id))) as rows:
+            row = rows.fetchone()
+        if row is None:
+            raise LookupError('Unknown delegation')
+        return self.get(owner, row[0])
 
     def bind(self, owner: str, task_id: str, session_id: str) -> None:
         """Record a session confirmed by DSH. A binding cannot be reassigned."""
