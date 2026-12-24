@@ -3,7 +3,7 @@ name: dsh
 description: Delegate to the local DSH Web Host. Start a new DSH conversation or continue an existing conversation by ID or link, then check, follow up on, or stop the delegation.
 ---
 
-Use `python3 <skill-dir>/scripts/web_host.py` for dispatch. It uses the local Host socket and the current Codex thread identity. DSH uses its native model configuration and permissions.
+Use `python3 <skill-dir>/scripts/web_host.py` for dispatch. It uses the local Host socket and the active caller session identity (`CODEX_THREAD_ID` in Codex, `ANTIGRAVITY_CONVERSATION_ID` in Antigravity, or `DSH_SESSION_ID` in DSH). DSH uses its native model configuration and permissions.
 
 ### 选择对话
 

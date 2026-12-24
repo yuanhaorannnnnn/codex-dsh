@@ -1,6 +1,6 @@
 ---
 name: antigravity
-description: Send a task from Codex to the running Antigravity desktop app and check the native conversation by ID.
+description: Send a task from Codex or DSH to the running Antigravity desktop app and check the native conversation by ID.
 ---
 
 Use `python3 <skill-dir>/scripts/bridge.py`. It sends requests to the Antigravity desktop app through its local sidecar. Keep the desktop app open.

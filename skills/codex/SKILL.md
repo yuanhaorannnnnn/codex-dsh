@@ -1,6 +1,6 @@
 ---
 name: codex-desktop
-description: Dispatch, monitor, follow up, control continuous goals, and stop native Codex Desktop threads from Antigravity Desktop without using headless CLI sessions.
+description: Dispatch, monitor, follow up, control continuous goals, and stop native Codex Desktop threads from Antigravity Desktop or DSH without using headless CLI sessions.
 ---
 
 Use `python3 <skill-dir>/scripts/codex_bridge.py`. It connects to a private local worker hosting the installed Desktop app’s bundled `codex app-server` (`~/.codex`), so every created thread is a persistent native Codex Desktop thread visible and controllable in Codex Desktop.

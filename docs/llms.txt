@@ -2,6 +2,11 @@
 > Local cross-agent task delegation across Codex Desktop, Antigravity Desktop, and DSH Web.
 > Version: 0.6.0 | License: LicenseRef-MITNC-1.0 | Sister repo: yuanhaorannnnnn/cross-at
 
+## Install & 6-Way Matrix
+- `./install.sh [--only codex|antigravity|dsh] [--force] [--no-probe]` installs runtime to `~/.local/share/cross-to` and wires non-self skills into each harness (`~/.codex/skills`, `~/.gemini/config/skills`, `~/.dsh/skills`).
+- `./uninstall.sh` removes `~/.local/share/cross-to` and `.cross-to-managed` skill dirs.
+- Caller identity isolation: `CODEX_THREAD_ID`, `ANTIGRAVITY_CONVERSATION_ID` (`ANTIGRAVITY_AGENT=1`), `DSH_SESSION_ID` (`DSH_SHELL=1`); self-delegation (Codex->Codex, Antigravity->Antigravity, DSH->same DSH session) is rejected.
+
 ## Skills & Entry Points
 - `skills/codex/` (`codex-desktop`): `python3 skills/codex/scripts/codex_bridge.py {probe,list,start,status,followup,goal,stop}` — dispatches persistent native Codex Desktop threads via local worker over official `codex app-server`. Env override: `CROSS_TO_CODEX_BINARY`.
 - `skills/antigravity/` (`antigravity`): `python3 skills/antigravity/scripts/bridge.py {probe,start,status}` — dispatches native Antigravity Desktop conversations via local sidecar RPC with included-quota overage guard.

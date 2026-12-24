@@ -135,15 +135,35 @@ def atomic(path, state):
     tmp.replace(path)
 
 
-def origin_bucket():
-    origin = os.environ.get("ANTIGRAVITY_CONVERSATION_ID") or "local-coordinator"
+def origin_bucket(env=None):
+    """Resolve trusted caller session bucket for delegating to Codex Desktop.
+
+    Preserves bare ANTIGRAVITY_CONVERSATION_ID for backward compatibility with existing
+    task receipts, namespaces DSH callers as `dsh:<session_id>`, and rejects Codex self-delegation.
+    """
+    env = os.environ if env is None else env
+    dsh_sid = (env.get("DSH_SESSION_ID") or "").strip()
+    anti_cid = (env.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
+    codex_tid = (env.get("CODEX_THREAD_ID") or "").strip()
+    if env.get("DSH_SHELL") == "1" and dsh_sid:
+        origin = f"dsh:{dsh_sid}"
+    elif env.get("ANTIGRAVITY_AGENT") == "1" and anti_cid:
+        origin = anti_cid
+    elif anti_cid:
+        origin = anti_cid
+    elif dsh_sid:
+        origin = f"dsh:{dsh_sid}"
+    elif codex_tid:
+        raise ValueError("Refusing to delegate from Codex Desktop to Codex Desktop; use native subagents instead.")
+    else:
+        origin = "local-coordinator"
     return origin, TASKS_ROOT / hashlib.sha256(origin.encode("utf-8")).hexdigest()
 
 
 def load_record(jobs, task_id):
     rec = jobs / (task_id + ".json")
     if not rec.exists():
-        raise ValueError("Codex Desktop task receipt not found in this Antigravity conversation.")
+        raise ValueError("Codex Desktop task receipt not found in this caller session.")
     return rec, json.loads(rec.read_text(encoding="utf-8"))
 
 

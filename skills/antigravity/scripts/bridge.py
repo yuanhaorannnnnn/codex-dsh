@@ -78,6 +78,29 @@ def status(path):
     return {**current, **found}
 
 
+def resolve_owner(env=None):
+    """Resolve trusted caller session ID for delegating to Antigravity Desktop.
+
+    Preserves bare CODEX_THREAD_ID for backward compatibility with existing task records,
+    namespaces DSH callers as `dsh:<session_id>`, and rejects Antigravity self-delegation.
+    """
+    env = os.environ if env is None else env
+    dsh_sid = (env.get("DSH_SESSION_ID") or "").strip()
+    codex_tid = (env.get("CODEX_THREAD_ID") or "").strip()
+    anti_cid = (env.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
+    if env.get("DSH_SHELL") == "1" and dsh_sid:
+        return f"dsh:{dsh_sid}"
+    if env.get("ANTIGRAVITY_AGENT") == "1" and anti_cid and not codex_tid:
+        raise ValueError("Refusing to delegate from Antigravity to Antigravity; use native subagents instead.")
+    if codex_tid:
+        return codex_tid
+    if dsh_sid:
+        return f"dsh:{dsh_sid}"
+    if anti_cid:
+        raise ValueError("Refusing to delegate from Antigravity to Antigravity; use native subagents instead.")
+    raise ValueError("Run from a supported caller chat with CODEX_THREAD_ID or DSH_SESSION_ID set.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -95,10 +118,8 @@ def main():
     args = parser.parse_args()
     if args.action == "probe":
         return call("probe")
-    thread = os.environ.get("CODEX_THREAD_ID")
-    if not thread:
-        raise ValueError("Run from a Codex chat with CODEX_THREAD_ID set.")
-    jobs = ROOT / "tasks" / hashlib.sha256(thread.encode()).hexdigest()
+    owner = resolve_owner()
+    jobs = ROOT / "tasks" / hashlib.sha256(owner.encode()).hexdigest()
     jobs.mkdir(parents=True, exist_ok=True, mode=0o700)
     task = args.request if args.action == "start" else args.task
     record = jobs / (task + ".json")
@@ -106,7 +127,7 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX)
         if args.action == "status":
             if not record.exists():
-                raise ValueError("Desktop task not found in this Codex chat.")
+                raise ValueError("Desktop task not found in this caller session.")
             return status(record)
         if not args.title.strip() or len(args.title.strip()) > 160:
             raise ValueError("Desktop title must be 1–160 characters.")

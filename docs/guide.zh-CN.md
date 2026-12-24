@@ -4,17 +4,28 @@
 
 > 跨端 `@` / `@@` 对话引用与 `Ctrl + 点击` 互跳姊妹仓：**[cross@ (`cross-at`)](https://github.com/yuanhaorannnnnn/cross-at)**。
 
-## 结构与桥接方式
+## 快速安装与 6 方向矩阵
 
-仓库通过统一清单 [plugin.json](../plugin.json) 组织 `skills/` 下的三个目标技能：
+```sh
+git clone https://github.com/yuanhaorannnnnn/cross-to.git
+cd cross-to
+./install.sh
+```
 
-| 技能 | 目录 | 通信方式 | 委托目标 |
+`install.sh` 会把运行时安装到 `~/.local/share/cross-to`，并只给每个已安装的 harness 挂载**指向另外两端的技能**（完整 **6 个方向**，零自委托污染）：
+
+| 委托方向 | 调用方身份环境变量 | 挂载位置 | 目标桥接 |
 |---|---|---|---|
-| **codex-desktop** | [skills/codex/](../skills/codex/SKILL.md) | 本地私有 worker 托管官方 `codex app-server` + Desktop 原生队列 | **Codex Desktop**（`~/.codex`） |
-| **antigravity** | [skills/antigravity/](../skills/antigravity/SKILL.md) | Antigravity 本地 sidecar RPC + 只读 transcript 校验 | **Antigravity Desktop**（`~/.gemini/antigravity`） |
-| **dsh** | [skills/dsh/](../skills/dsh/SKILL.md) | 本地 DSH Web Host Socket 桥（[host/web_bridge.mjs](../host/web_bridge.mjs)） | **DSH Web**（本地 Socket） |
+| **Codex → Antigravity** | `CODEX_THREAD_ID` | `~/.codex/skills/antigravity` | `skills/antigravity/scripts/bridge.py` → 本地 sidecar socket |
+| **Codex → DSH** | `CODEX_THREAD_ID` | `~/.codex/skills/dsh` | `skills/dsh/scripts/web_host.py` → 本地 DSH Web socket |
+| **Antigravity → Codex** | `ANTIGRAVITY_CONVERSATION_ID` | `~/.gemini/config/skills/codex-desktop` | `skills/codex/scripts/codex_bridge.py` → `codex app-server` |
+| **Antigravity → DSH** | `ANTIGRAVITY_CONVERSATION_ID` | `~/.gemini/config/skills/dsh` | `skills/dsh/scripts/web_host.py` → 本地 DSH Web socket |
+| **DSH → Codex** | `DSH_SESSION_ID`（`DSH_SHELL=1`） | `~/.dsh/skills/codex-desktop` | `skills/codex/scripts/codex_bridge.py` → `codex app-server` |
+| **DSH → Antigravity** | `DSH_SESSION_ID`（`DSH_SHELL=1`） | `~/.dsh/skills/antigravity` | `skills/antigravity/scripts/bridge.py` → 本地 sidecar socket |
 
-每一端都完整保留各自原生的模型配置、会话持久化和审批边界。
+可用 `./install.sh --only antigravity --only dsh` 按需安装（不覆盖已有插件），用 `./uninstall.sh` 干净卸载 `cross>` 托管的文件。
+
+每一端都完整保留各自原生的模型配置、会话持久化和审批边界。前置条件是目标客户端处于运行态（`→ Codex` 需 Codex Desktop，`→ Antigravity` 需 Antigravity Desktop 及其 sidecar，`→ DSH` 需带 `host/web_bridge.mjs` 的 DSH Web Host）。
 
 ## 三端委托命令
 

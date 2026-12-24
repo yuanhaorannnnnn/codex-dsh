@@ -32,13 +32,36 @@ def rpc(path, action, **fields):
     return reply['value']
 
 
+def resolve_owner(env=None):
+    """Derive a trusted caller session key from harness-injected environment variables.
+
+    Preserves bare CODEX_THREAD_ID for backward compatibility with existing Codex records,
+    and namespaces Antigravity (`antigravity:<id>`) and DSH (`dsh:<id>`) callers.
+    """
+    env = os.environ if env is None else env
+    dsh_sid = (env.get('DSH_SESSION_ID') or '').strip()
+    anti_cid = (env.get('ANTIGRAVITY_CONVERSATION_ID') or '').strip()
+    codex_tid = (env.get('CODEX_THREAD_ID') or '').strip()
+    if env.get('DSH_SHELL') == '1' and dsh_sid:
+        return f'dsh:{dsh_sid}'
+    if env.get('ANTIGRAVITY_AGENT') == '1' and anti_cid:
+        return f'antigravity:{anti_cid}'
+    if codex_tid:
+        return codex_tid
+    if anti_cid:
+        return f'antigravity:{anti_cid}'
+    if dsh_sid:
+        return f'dsh:{dsh_sid}'
+    return None
+
+
 def run(args, owner, state_dir, prompt):
     runtime = Path('/run/user') / str(os.getuid()) / 'codex-dsh'
     endpoint = Path(os.environ.get('CODEX_DSH_SOCKET') or runtime / 'web.sock')
     if args.action in ('probe', 'models'):
         return rpc(endpoint, args.action)
     if not owner:
-        raise ValueError('CODEX_THREAD_ID is missing')
+        raise ValueError('Caller session ID is missing (expected CODEX_THREAD_ID, ANTIGRAVITY_CONVERSATION_ID, or DSH_SESSION_ID)')
     if args.action in ('start', 'send'):
         if not prompt.strip() or len(prompt.encode()) > REVIEW_LIMIT:
             raise ValueError('Expected nonempty UTF-8 prompt within the Host limit')
@@ -94,6 +117,8 @@ def run(args, owner, state_dir, prompt):
             if target is not None:
                 if not target.strip():
                     raise ValueError('Expected a DSH session ID')
+                if owner.startswith('dsh:') and target.strip() == owner.removeprefix('dsh:'):
+                    raise ValueError('Refusing to attach a DSH delegation to the calling DSH session')
                 require_attach()
                 # attach only resolves the destination. No message or record on a miss.
                 expect = {key: value for key, value in (('cwd', cwd), ('preset', args.preset))
@@ -195,7 +220,7 @@ def main():
     args = parser.parse_args()
     try:
         prompt = sys.stdin.buffer.read(REVIEW_LIMIT + 1).decode('utf-8') if args.action in ('start', 'send') else ''
-        result = run(args, os.getenv('CODEX_THREAD_ID'), Path.home() / '.local/state/codex-dsh', prompt)
+        result = run(args, resolve_owner(), Path.home() / '.local/state/codex-dsh', prompt)
         print(json.dumps(result, ensure_ascii=False))
     except (ValueError, LookupError, OSError, sqlite3.Error) as error:
         print(f'DSH Web error: {error}', file=sys.stderr)

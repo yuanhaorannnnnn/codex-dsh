@@ -4,17 +4,28 @@
 
 > Companion repository for cross-agent `@` / `@@` conversation mentions and `Ctrl + click` deep-linking: **[cross@ (`cross-at`)](https://github.com/yuanhaorannnnnn/cross-at)**.
 
-## Setup & bridges
+## Quick install & 6-way matrix
 
-This repository ships one unified plugin manifest ([plugin.json](../plugin.json)) with three target skills under `skills/`:
+```sh
+git clone https://github.com/yuanhaorannnnnn/cross-to.git
+cd cross-to
+./install.sh
+```
 
-| Skill | Directory | Transport | Target |
+`install.sh` copies the runtime into `~/.local/share/cross-to` and wires only the **non-self** skills into each detected harness (all **6 directed delegation edges**, zero self-delegation clutter):
+
+| Direction | Caller env var | Skill wired in caller | Target bridge |
 |---|---|---|---|
-| **codex-desktop** | [skills/codex/](../skills/codex/SKILL.md) | Private local worker over official `codex app-server` + Desktop window queue | **Codex Desktop** (`~/.codex`) |
-| **antigravity** | [skills/antigravity/](../skills/antigravity/SKILL.md) | Local Antigravity Desktop sidecar RPC + read-only transcript verification | **Antigravity Desktop** (`~/.gemini/antigravity`) |
-| **dsh** | [skills/dsh/](../skills/dsh/SKILL.md) | Local DSH Web Host socket bridge ([host/web_bridge.mjs](../host/web_bridge.mjs)) | **DSH Web** (local socket) |
+| **Codex → Antigravity** | `CODEX_THREAD_ID` | `~/.codex/skills/antigravity` | `skills/antigravity/scripts/bridge.py` → local sidecar socket |
+| **Codex → DSH** | `CODEX_THREAD_ID` | `~/.codex/skills/dsh` | `skills/dsh/scripts/web_host.py` → local DSH Web socket |
+| **Antigravity → Codex** | `ANTIGRAVITY_CONVERSATION_ID` | `~/.gemini/config/skills/codex-desktop` | `skills/codex/scripts/codex_bridge.py` → `codex app-server` |
+| **Antigravity → DSH** | `ANTIGRAVITY_CONVERSATION_ID` | `~/.gemini/config/skills/dsh` | `skills/dsh/scripts/web_host.py` → local DSH Web socket |
+| **DSH → Codex** | `DSH_SESSION_ID` (`DSH_SHELL=1`) | `~/.dsh/skills/codex-desktop` | `skills/codex/scripts/codex_bridge.py` → `codex app-server` |
+| **DSH → Antigravity** | `DSH_SESSION_ID` (`DSH_SHELL=1`) | `~/.dsh/skills/antigravity` | `skills/antigravity/scripts/bridge.py` → local sidecar socket |
 
-Each bridge keeps the target harness's native model configuration, conversation persistence, and approval rules intact.
+Use `./install.sh --only antigravity --only dsh` to wire specific harnesses without touching existing plugins, and `./uninstall.sh` to cleanly remove `cross>`-managed files.
+
+Each target harness keeps its native model configuration, conversation persistence, and approval rules intact. Note that the target app must be running (Codex Desktop for `→ Codex`, Antigravity Desktop with sidecar for `→ Antigravity`, DSH Web Host with `host/web_bridge.mjs` socket for `→ DSH`).
 
 ## Delegation targets
 
