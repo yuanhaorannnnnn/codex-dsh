@@ -15,12 +15,11 @@ remove_managed_skill() {
 }
 
 echo "==> Removing cross>-managed skills..."
-remove_managed_skill "$CODEX_SKILLS_DIR/antigravity"
-remove_managed_skill "$CODEX_SKILLS_DIR/dsh"
-remove_managed_skill "$ANTI_SKILLS_DIR/codex-desktop"
-remove_managed_skill "$ANTI_SKILLS_DIR/dsh"
-remove_managed_skill "$DSH_SKILLS_DIR/codex-desktop"
-remove_managed_skill "$DSH_SKILLS_DIR/antigravity"
+for root in "$CODEX_SKILLS_DIR" "$ANTI_SKILLS_DIR" "$DSH_SKILLS_DIR"; do
+  for name in cross-to antigravity codex-desktop dsh; do
+    remove_managed_skill "$root/$name"
+  done
+done
 
 echo "==> Removing $DATA_DIR..."
 rm -rf "$DATA_DIR"

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills/codex/scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "skills/cross-to/scripts/codex"
 sys.path.insert(0, str(SCRIPTS))
 
 import codex_bridge  # noqa: E402

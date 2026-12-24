@@ -23,9 +23,9 @@ def _load(rel_path, mod_name):
         sys.path[:] = old_path
 
 
-web_host = _load("skills/dsh/scripts/web_host.py", "_test_dsh_web_host")
-anti_bridge = _load("skills/antigravity/scripts/bridge.py", "_test_anti_bridge")
-codex_bridge = _load("skills/codex/scripts/codex_bridge.py", "_test_codex_bridge")
+web_host = _load("skills/cross-to/scripts/dsh/web_host.py", "_test_dsh_web_host")
+anti_bridge = _load("skills/cross-to/scripts/antigravity/bridge.py", "_test_anti_bridge")
+codex_bridge = _load("skills/cross-to/scripts/codex/codex_bridge.py", "_test_codex_bridge")
 
 
 class SixWayCallerTests(unittest.TestCase):

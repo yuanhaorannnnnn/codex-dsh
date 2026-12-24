@@ -18,15 +18,13 @@ usage() {
   cat <<'EOF'
 Usage: ./install.sh [options]
 
-Installs cross> into ~/.local/share/cross-to and wires the non-self delegation
-skills into each detected harness (6 directions total, zero self-delegation):
-  - Codex       <- antigravity, dsh
-  - Antigravity <- codex-desktop, dsh
-  - DSH         <- codex-desktop, antigravity
+Installs the cross> runtime into ~/.local/share/cross-to and wires a single
+unified `cross-to` skill into each detected harness (Codex, Antigravity, DSH).
+The router detects the active caller harness at runtime and blocks self-delegation.
 
 Options:
-  --only HARNESS   Install skills only for codex, antigravity, or dsh (repeatable)
-  --force          Overwrite an existing unmanaged skill directory of the same name
+  --only HARNESS   Install skill only for codex, antigravity, or dsh (repeatable)
+  --force          Overwrite an existing unmanaged `cross-to` skill directory
   --no-probe       Skip running live bridge probes after install
   -h, --help       Show this help message
 EOF
@@ -54,55 +52,68 @@ while [[ $# -gt 0 ]]; do
 done
 
 echo "==> Installing cross> runtime into $DATA_DIR..."
+rm -rf "$DATA_DIR/skills" "$DATA_DIR/host"
 install -d -m 0700 "$DATA_DIR" "$DATA_DIR/skills" "$DATA_DIR/host"
 cp -a "$REPO_DIR/host/." "$DATA_DIR/host/"
 cp -a "$REPO_DIR/skills/." "$DATA_DIR/skills/"
 find "$DATA_DIR" -name '__pycache__' -type d -exec rm -rf {} +
+chmod +x "$DATA_DIR/skills/cross-to/scripts/cross_to.py"
 
-install_skill_link() {
+SKILL_SRC="$DATA_DIR/skills/cross-to"
+for ref in "$SKILL_SRC"/references/*.md; do
+  [[ -f "$ref" ]] || continue
+  sed "s|<skill-dir>|$SKILL_SRC|g" "$ref" > "$ref.tmp"
+  mv "$ref.tmp" "$ref"
+done
+
+cleanup_legacy_managed() {
   local target_root="$1"
-  local skill_name="$2"
-  local src_subdir="$3"
-  local dest="$target_root/$skill_name"
-  local src_dir="$DATA_DIR/skills/$src_subdir"
+  for legacy in antigravity codex-desktop dsh; do
+    if [[ -f "$target_root/$legacy/.cross-to-managed" ]]; then
+      rm -rf "$target_root/$legacy"
+      echo "  cleaned legacy $target_root/$legacy"
+    fi
+  done
+}
+
+install_unified_skill() {
+  local target_root="$1"
+  local dest="$target_root/cross-to"
+
+  cleanup_legacy_managed "$target_root"
 
   if [[ -e "$dest" && ! -f "$dest/.cross-to-managed" && "$FORCE" -ne 1 ]]; then
     echo "  skip $dest (already exists and not managed by cross>; pass --force to overwrite)"
     return 0
   fi
   install -d -m 0700 "$dest"
-  sed "s|<skill-dir>|$src_dir|g" "$src_dir/SKILL.md" > "$dest/SKILL.md"
+  sed "s|<skill-dir>|$SKILL_SRC|g" "$SKILL_SRC/SKILL.md" > "$dest/SKILL.md"
   chmod 0600 "$dest/SKILL.md"
-  printf '%s\n' "$src_dir" > "$dest/.cross-to-managed"
+  printf '%s\n' "$SKILL_SRC" > "$dest/.cross-to-managed"
   chmod 0600 "$dest/.cross-to-managed"
-  echo "  installed $dest -> $src_dir"
+  echo "  installed $dest -> $SKILL_SRC"
 }
 
 if [[ "$ENABLE_CODEX" -eq 1 && -d "$HOME/.codex" ]]; then
-  echo "==> Wiring Codex skills ($CODEX_SKILLS_DIR): antigravity, dsh"
-  install_skill_link "$CODEX_SKILLS_DIR" "antigravity" "antigravity"
-  install_skill_link "$CODEX_SKILLS_DIR" "dsh" "dsh"
+  echo "==> Wiring Codex ($CODEX_SKILLS_DIR/cross-to)"
+  install_unified_skill "$CODEX_SKILLS_DIR"
 fi
 
 if [[ "$ENABLE_ANTI" -eq 1 && -d "$HOME/.gemini" ]]; then
-  echo "==> Wiring Antigravity skills ($ANTI_SKILLS_DIR): codex-desktop, dsh"
-  install_skill_link "$ANTI_SKILLS_DIR" "codex-desktop" "codex"
-  install_skill_link "$ANTI_SKILLS_DIR" "dsh" "dsh"
+  echo "==> Wiring Antigravity ($ANTI_SKILLS_DIR/cross-to)"
+  install_unified_skill "$ANTI_SKILLS_DIR"
 fi
 
 if [[ "$ENABLE_DSH" -eq 1 && -d "$HOME/.dsh" ]]; then
-  echo "==> Wiring DSH skills ($DSH_SKILLS_DIR): codex-desktop, antigravity"
-  install_skill_link "$DSH_SKILLS_DIR" "codex-desktop" "codex"
-  install_skill_link "$DSH_SKILLS_DIR" "antigravity" "antigravity"
+  echo "==> Wiring DSH ($DSH_SKILLS_DIR/cross-to)"
+  install_unified_skill "$DSH_SKILLS_DIR"
 fi
 
 if [[ "$RUN_PROBE" -eq 1 ]]; then
   echo ""
   echo "==> Probing target bridges..."
-  printf "  [-> Codex]       "; python3 -B "$DATA_DIR/skills/codex/scripts/codex_bridge.py" probe 2>&1 || true
-  printf "  [-> Antigravity] "; python3 -B "$DATA_DIR/skills/antigravity/scripts/bridge.py" probe 2>&1 || true
-  printf "  [-> DSH]         "; python3 -B "$DATA_DIR/skills/dsh/scripts/web_host.py" probe 2>&1 || true
+  python3 -B "$SKILL_SRC/scripts/cross_to.py" probe --all 2>&1 || true
 fi
 
 echo ""
-echo "Done! cross> 6-way local delegation is installed."
+echo "Done! Unified cross-to skill installed."

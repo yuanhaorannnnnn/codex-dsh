@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "cross-to",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "cross> — Local cross-agent task delegation across Codex Desktop, Antigravity Desktop, and DSH Web.",
   "extensions": {
     "com.openai": {

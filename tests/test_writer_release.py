@@ -15,7 +15,7 @@ from unittest import mock
 import unittest
 
 if not (Path(__file__).parent / "codex_worker.py").exists():
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/codex/scripts"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/cross-to/scripts/codex"))
 import codex_worker as worker
 
 
